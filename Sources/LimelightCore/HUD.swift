@@ -14,16 +14,19 @@ final class HUD {
     private var panel: NSPanel?
     private var dismiss: DispatchWorkItem?
 
-    private let size = NSSize(width: 272, height: 76)
+    private let minWidth: CGFloat = 272
+    private var size = NSSize(width: 272, height: 76)
     private let hold = 1.15
 
-    func show(icon: NSImage?, title: String, detail: String? = nil) {
+    /// A sticky HUD stays until the next `show`.
+    func show(icon: NSImage?, title: String, detail: String? = nil, sticky: Bool = false) {
         let panel = self.panel ?? makePanel()
         self.panel = panel
         panel.contentView = makeContent(icon: icon, title: title, detail: detail)
         position(panel)
 
         dismiss?.cancel()
+        dismiss = nil
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { ctx in
@@ -31,12 +34,18 @@ final class HUD {
             panel.animator().alphaValue = 1
         }
 
-        let work = DispatchWorkItem { [weak panel] in
+        guard !sticky else { return }
+        let work = DispatchWorkItem { [weak self, weak panel] in
             guard let panel else { return }
+            let mine = self?.dismiss
             NSAnimationContext.runAnimationGroup({ ctx in
                 ctx.duration = 0.28
                 panel.animator().alphaValue = 0
-            }, completionHandler: { panel.orderOut(nil) })
+            }, completionHandler: {
+                // Shown again during the fade: this panel is no longer ours to hide.
+                guard self?.dismiss === mine else { return }
+                panel.orderOut(nil)
+            })
         }
         dismiss = work
         DispatchQueue.main.asyncAfter(deadline: .now() + hold, execute: work)
@@ -60,6 +69,11 @@ final class HUD {
     }
 
     private func makeContent(icon: NSImage?, title: String, detail: String?) -> NSView {
+        let textX: CGFloat = icon == nil ? 20 : 68
+        let d = detail.flatMap { $0.isEmpty ? nil : $0 }
+            .map { label($0, size: 12, weight: .regular, color: .secondaryLabelColor) }
+        size.width = max(minWidth, textX + 16 + ceil(d?.intrinsicContentSize.width ?? 0))
+
         let bg = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
         bg.material = .hudWindow
         bg.blendingMode = .behindWindow
@@ -76,26 +90,21 @@ final class HUD {
         scrim.layer?.backgroundColor = NSColor(white: 0.07, alpha: 0.55).cgColor
         bg.addSubview(scrim)
 
-        var textX: CGFloat = 20
         if let icon {
             let iv = NSImageView(frame: NSRect(x: 18, y: (size.height - 38) / 2, width: 38, height: 38))
             iv.image = icon
             iv.imageScaling = .scaleProportionallyUpOrDown
             bg.addSubview(iv)
-            textX = 68
         }
 
-        let hasDetail = !(detail ?? "").isEmpty
         let width = size.width - textX - 16
-        let titleY = hasDetail ? size.height / 2 : (size.height - 21) / 2
+        let titleY = d != nil ? size.height / 2 : (size.height - 21) / 2
 
         let t = label(title, size: 15, weight: .semibold, color: .labelColor)
         t.frame = NSRect(x: textX, y: titleY, width: width, height: 21)
         bg.addSubview(t)
 
-        if hasDetail {
-            let d = label(detail!, size: 12, weight: .regular,
-                          color: .secondaryLabelColor)
+        if let d {
             d.frame = NSRect(x: textX, y: titleY - 19, width: width, height: 17)
             bg.addSubview(d)
         }

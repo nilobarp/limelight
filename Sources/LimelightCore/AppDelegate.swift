@@ -6,6 +6,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var engine: Engine!
     private var menuBar: MenuBarController!
     private var clickPin: ClickPin!
+    private var windowGrab: WindowGrab!
 
     public func applicationDidFinishLaunching(_ n: Notification) {
         // Two instances means two sets of scrims fighting over the z-order, and
@@ -33,6 +34,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             HUD.shared.show(icon: self.engine.stageApp?.icon,
                             title: wasGrouped ? "\(name) is now solo" : "\(name) is already solo",
                             detail: wasGrouped ? "Group broken up" : nil)
+        }
+
+        windowGrab = WindowGrab(engine: engine)
+        HotkeyManager.shared.register(key: HotkeyManager.keyG, modifiers: HotkeyManager.cmdOpt) { [weak self] in
+            self?.windowGrab.toggle()
         }
 
         clickPin = ClickPin(engine: engine) { [weak self] app in
