@@ -35,7 +35,7 @@ final class AboutWindow: NSObject, NSWindowDelegate {
     // MARK: build
 
     private func build() -> NSWindow {
-        let size = NSSize(width: 460, height: 430)
+        let size = NSSize(width: 460, height: 453)
         let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                          styleMask: [.titled, .closable],
                          backing: .buffered, defer: false)
@@ -84,6 +84,7 @@ final class AboutWindow: NSObject, NSWindowDelegate {
         for (keys, what) in [
             ("⇧ click", "add a window to the current group, or remove it"),
             ("⌥⌘P", "break up the group, leaving the current app on its own"),
+            ("⌥⌘G", "grab the window: arrows move it, ⇧ arrows resize it"),
             ("⌥⌘D", "turn dimming off and on"),
         ] {
             let k = label(keys, size: 12, weight: .medium, color: .labelColor)

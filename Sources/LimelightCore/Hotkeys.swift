@@ -12,6 +12,7 @@ final class HotkeyManager {
 
     static let cmdOpt = UInt32(cmdKey | optionKey)
     static let keyD = UInt32(kVK_ANSI_D)
+    static let keyG = UInt32(kVK_ANSI_G)
     static let keyP = UInt32(kVK_ANSI_P)
 
     private func install() {

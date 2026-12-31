@@ -387,6 +387,9 @@ final class Engine {
 
     // MARK: actions
 
+    /// A window we moved may now be on another display, which has its own scrim.
+    func windowMoved() { schedule("window moved") }
+
     func toggleEnabled() {
         settings.enabled.toggle()
         if !settings.enabled { overlays.hide(); placedAnchor.removeAll() }

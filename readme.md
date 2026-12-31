@@ -89,7 +89,7 @@ scrim, and Limelight asks for it the first time you group something. Two lesser
 things also depend on it: auto-suspend in native fullscreen, and instant
 reaction to windows opening or minimising (the 1s poll covers that otherwise,
 just with lag). Shift-click grouping needs it too, since the event tap cannot
-be created without it.
+be created without it, and so does moving windows with `⌥⌘G`.
 
 While the permission is missing, groups are ignored outright rather than
 applied half-way -- anchoring the scrim to an unraised companion would leave
@@ -102,6 +102,23 @@ every window above it undimmed, which is worse than no grouping at all.
 | `⇧`-click a window | add it to the stage's group, or remove it   |
 | `⌥⌘P`              | break up the stage's group, leaving it solo |
 | `⌥⌘D`              | toggle dimming                              |
+| `⌥⌘G`              | grab the focused window, or let go of it    |
+
+While a window is grabbed:
+
+| Key                | Action                                         |
+| ------------------ | ---------------------------------------------- |
+| arrows or `hjkl`   | move it                                        |
+| `⇧` + those        | resize it: right and down grow, left and up shrink |
+| `⌥` + either       | smaller steps                                  |
+| `⏎`                | done                                           |
+| `esc`              | put it back where it was                       |
+
+Other plain keys do nothing until you let go, so nothing is typed into the app
+by accident. Clicking, switching app or using any other `⌘` or `⌃` shortcut also
+lets go. Moving a window past the edge carries it onto the next display.
+Grabbing needs Accessibility, and is refused while secure keyboard entry is on
+(password fields, or a terminal's own setting) because the keys cannot be seen.
 
 Shift-click never fires on the app you are working in -- that is the stage, and
 shift-click there means extend-selection. Clicking elsewhere is swallowed, so
@@ -139,8 +156,8 @@ had was in those three functions, so they are the part worth being able to
 exercise. `Engine` keeps the timers, Accessibility calls and observers and
 calls into it.
 
-Covered: the band algebra, the group model, `Settings` decoding, and screen
-mapping. Not covered, and not sensibly coverable in-process: raising windows
+Covered: the band algebra, the group model, `Settings` decoding, screen
+mapping, and the move and resize geometry (`Nudge.swift`). Not covered, and not sensibly coverable in-process: raising windows
 over Accessibility, the event tap, scrim ordering in the window server, TCC.
 Those need the diagnostics above and a real screen.
 

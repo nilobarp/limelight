@@ -44,9 +44,15 @@ enum WindowGraph {
 
 enum Screens {
     /// NSScreen frames are bottom-left origin; CGWindow bounds are top-left. Flip.
-    static func cgFrame(of screen: NSScreen) -> CGRect {
+    static func cgFrame(of screen: NSScreen) -> CGRect { flip(screen.frame, on: screen) }
+
+    static var cgFrames: [CGRect] { NSScreen.screens.map(cgFrame(of:)) }
+
+    /// Without the menu bar and Dock.
+    static var cgVisibleFrames: [CGRect] { NSScreen.screens.map { flip($0.visibleFrame, on: $0) } }
+
+    private static func flip(_ f: CGRect, on screen: NSScreen) -> CGRect {
         let flipRef = NSScreen.screens.first?.frame.maxY ?? screen.frame.maxY
-        let f = screen.frame
         return CGRect(x: f.minX, y: flipRef - f.maxY, width: f.width, height: f.height)
     }
 
@@ -137,9 +143,50 @@ enum AX {
 
     static func frontmostIsFullscreen() -> Bool {
         guard let front = NSWorkspace.shared.frontmostApplication else { return false }
-        let app = AXUIElementCreateApplication(front.processIdentifier)
-        guard let w = element(attr(app, kAXFocusedWindowAttribute as String)) else { return false }
-        return (attr(w, "AXFullScreen") as? Bool) ?? false
+        return focusedWindow(of: front.processIdentifier).map(isFullscreen) ?? false
+    }
+
+    static func focusedWindow(of pid: pid_t) -> AXUIElement? {
+        element(attr(AXUIElementCreateApplication(pid), kAXFocusedWindowAttribute as String))
+    }
+
+    static func isFullscreen(_ w: AXUIElement) -> Bool {
+        (attr(w, "AXFullScreen") as? Bool) ?? false
+    }
+
+    static func isSettable(_ el: AXUIElement, _ name: String) -> Bool {
+        var settable: DarwinBoolean = false
+        return AXUIElementIsAttributeSettable(el, name as CFString, &settable) == .success
+            && settable.boolValue
+    }
+
+    // MARK: frames - top-left origin, like CGWindow bounds
+
+    static func frame(of w: AXUIElement) -> CGRect? {
+        var origin = CGPoint.zero
+        var size = CGSize.zero
+        guard let p = value(attr(w, kAXPositionAttribute as String)),
+              let s = value(attr(w, kAXSizeAttribute as String)),
+              AXValueGetValue(p, .cgPoint, &origin), AXValueGetValue(s, .cgSize, &size)
+        else { return nil }
+        return CGRect(origin: origin, size: size)
+    }
+
+    static func setPosition(_ w: AXUIElement, _ p: CGPoint) {
+        var p = p
+        guard let v = AXValueCreate(.cgPoint, &p) else { return }
+        AXUIElementSetAttributeValue(w, kAXPositionAttribute as CFString, v)
+    }
+
+    static func setSize(_ w: AXUIElement, _ s: CGSize) {
+        var s = s
+        guard let v = AXValueCreate(.cgSize, &s) else { return }
+        AXUIElementSetAttributeValue(w, kAXSizeAttribute as CFString, v)
+    }
+
+    private static func value(_ ref: CFTypeRef?) -> AXValue? {
+        guard let ref, CFGetTypeID(ref) == AXValueGetTypeID() else { return nil }
+        return (ref as! AXValue)
     }
 }
 
